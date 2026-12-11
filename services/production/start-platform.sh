@@ -1,6 +1,6 @@
 #!/bin/bash
-# s4-platform 标准启动脚本（B9 + A4 Proxy，2026-11-17）
-# 用途：唯一权威的 s4-platform 重建入口。平台后续任何 RC 切换/重建都走本脚本，
+# memory-hub 标准启动脚本（B9 + A4 Proxy，2026-11-17）
+# 用途：唯一权威的容器重建入口。平台后续任何 RC 切换/重建都走本脚本，
 # 避免"手动 docker run 参数漂移"导致 OIDC env 或挂载丢失。
 #
 # 变更记录：
@@ -27,14 +27,15 @@ WS=$BASE/releases/"${S4_REL_RC:-f3-validation-20261107T071600Z}"
 RC=$WS/RC/"${S4_RC_NAME:-RC-20261117-04}"
 F2=$BASE/releases/"${S4_REL_F2:-f2-development-20261026T093500Z}"
 IMAGE="${S4_IMAGE:-f2-sandbox-runtime:r38-v2}"
+CONTAINER="${S4_CONTAINER_NAME:-memory-hub}"
 ENV_FILE="${S4_ENV_FILE:-$BASE/services/production/platform.oidc.env}"
 STATE_DIR=$BASE/state/"${S4_STATE_DIR:-production-20261112}"
 PROXY_DATA=$STATE_DIR/proxy
 
-docker rm -f s4-platform 2>/dev/null || true
+docker rm -f "$CONTAINER" 2>/dev/null || true
 
 docker run -d \
-  --name s4-platform \
+  --name "$CONTAINER" \
   --network api-transfer-station_api-network \
   --restart unless-stopped \
   --log-opt max-size=100m --log-opt max-file=3 \
@@ -64,4 +65,4 @@ docker run -d \
   --entrypoint /bin/sh \
   "$IMAGE" /proxy/run.sh
 
-echo "s4-platform started (RC-20261117-04 + OIDC env + A4 Proxy via run.sh)"
+echo "$CONTAINER started (RC-20261117-04 + OIDC env + A4 Proxy via run.sh)"

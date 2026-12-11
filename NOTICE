@@ -1,0 +1,14 @@
+Memory Hub — 团队记忆中枢平台
+Copyright (c) 2026 zhongjuxin
+
+本仓库基于 TencentCloud/TencentDB-Agent-Memory 衍生改造并扩展，
+上游许可：MIT License（Copyright (C) 2026 Tencent. All rights reserved.）。
+
+modules/ 目录下各模块（core、knowledge、panel、proxy、typescript-sdk、
+python-sdk 等）保留其自带的原始 LICENSE 文件（Tencent MIT），
+其中包含对上游代码的修改；本仓库其余部分（services/、web-enroll/、
+config/、scripts/、tools/、ops/ 及文档）以本文件所在根目录的 MIT
+许可发布。
+
+依据 MIT 许可条款，上述版权与许可声明在任何复制或实质性使用中
+均须一并保留。
