@@ -1,0 +1,75 @@
+{
+  "schema": "s4-9-6a-chat-adapter-contract-v1",
+  "status": "IMPLEMENTED_OBSERVATION",
+  "createdAt": "2026-10-20",
+  "scope": "OpenAI-compatible Chat Completions adapter on formal /memory/v1 for team members 43/51",
+  "baseUrl": "https://api.zhongjx.xyz/memory/v1",
+  "clientProtocol": "OpenAI Chat Completions",
+  "clientApiKey": "Core User Key (same key as /memory/v1 scopes; never a server model key)",
+  "serverModelKey": "dedicated New-API token in config/memory-model.env, mode 0600, never returned or logged",
+  "endpoints": {
+    "GET /memory/v1/models": "OpenAI-compatible model list; Core User Key required",
+    "POST /memory/v1/chat/completions": "OpenAI-compatible chat; team L1 recall injection; non-stream and SSE"
+  },
+  "models": {
+    "allowlist": ["deepseek-flash", "gpt-6.1-sol", "gpt-6-sol"],
+    "default": "deepseek-flash",
+    "modelRoute": "https://api.zhongjx.xyz/v1",
+    "modelRouteKey": "server-side only"
+  },
+  "memory": {
+    "layer": "L1",
+    "state": "PUBLISHED",
+    "assetId": "team-asset-s4-prod-chat-memory",
+    "teamOnly": true,
+    "maxInjectedRecords": 5,
+    "maxCharsPerRecord": 1500,
+    "relevance": "CJK bigram and Latin token overlap over the recent 200 published L1 records",
+    "fallback": "latest 3 published L1 records when no token matches",
+    "injection": "prepend a system message, or append to an existing string system message",
+    "responseHeader": "x-memory-recalled: <count>"
+  },
+  "limits": {
+    "maxRequestBytes": 8388608,
+    "nginxClientMaxBodySize": "8m",
+    "maxMessages": 200,
+    "maxCompletionTokens": 4096,
+    "defaultCompletionTokens": 4096,
+    "chatPerMinute": 30,
+    "streamReadTimeoutSeconds": 300
+  },
+  "streaming": {
+    "supported": true,
+    "contentType": "text/event-stream",
+    "nginxProxyBuffering": "off",
+    "responseHeader": "x-accel-buffering: no",
+    "connectionCloseDelimited": true
+  },
+  "errors": {
+    "shape": "{\"error\":{\"message\":\"...\",\"type\":\"...\",\"param\":null,\"code\":\"...\"}}",
+    "invalidCoreKey": 401,
+    "modelNotAllowlisted": 400,
+    "invalidMessages": 400,
+    "requestTooLarge": 413,
+    "rateLimited": 429,
+    "modelKeyNotConfigured": 503,
+    "modelUnavailable": 502
+  },
+  "security": {
+    "coreKeyStored": false,
+    "coreKeyLogged": false,
+    "modelKeyReturned": false,
+    "modelKeyLogged": false,
+    "teamTamperAllowed": false,
+    "personalMemoryExposed": false,
+    "usageLogging": "model_usage rows for non-stream; STREAM_OK marker for streams"
+  },
+  "gates": {
+    "FAKE_RELAY_TEST": "PASS_37_37",
+    "REAL_MODEL_KEY": "CONFIGURED_SERVER_SIDE_0600",
+    "REAL_MODEL_ROUTE": "PASS_ONE_TOKEN_SMOKE",
+    "REAL_43_51_CHAT": "PENDING_HUMAN_TEST",
+    "OBSERVATION": "ACTIVE",
+    "MEMORY_TRIAL_OFFLINE": "USER_TRIGGERED_ONLY"
+  }
+}

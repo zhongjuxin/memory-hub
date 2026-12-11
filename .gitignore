@@ -1,0 +1,35 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# 运行时数据与密钥（永不入库）
+state/
+backups/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.key
+*.pem
+*.crt
+*.p12
+secrets/
+.env
+.env.*
+!.env.example
+*.oidc.env
+*-model.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 编辑器与系统
+.DS_Store
+.idea/
+.vscode/
+*.swp

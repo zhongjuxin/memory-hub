@@ -1,0 +1,174 @@
+{
+  "basis": {
+    "legacySource": "services/s4-9-3-memory-api.py (source only; never imported/executed)",
+    "contract": "F2-CONTRACTS §1/§6/§7/§12/§14",
+    "mapping": "COMPAT-LEGACY original behavior 保留/memory/v1和team页语义，不动个人Hub/trial",
+    "productionSwitchAllowed": false
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/memory/v1/health",
+      "old": "unauthenticated 200 {code:200,message:OK,data:{service,candidate:false,formalRoute:ENABLED,modelEnabled,model,chatAdapter:true}}",
+      "candidate": "200 same envelope; candidate:true and formalRoute:CANDIDATE_ONLY honest deployment markers; modelEnabled:false refers to optional recall synthesis, not configured chat provider"
+    },
+    {
+      "method": "GET",
+      "path": "/memory/v1/models",
+      "old": "authenticated raw OpenAI {object:list,data:[{id,object:model,created:0,owned_by:s4-team-memory}]} sorted allowlist; auth errors OpenAI authentication_error",
+      "candidate": "same wire with explicit synthetic allowlist; additionally team asset ACL enforced; no production model configuration read"
+    },
+    {
+      "method": "GET",
+      "path": "/memory/v1/scopes",
+      "old": "authenticated {code:200,message:OK,data:{personal:[],team:[{team_id,asset_id,role,asset_type:chat_memory,member_count:active,layers:[L0,L1],published_only:true}]}}",
+      "candidate": "same wire, native current role/membership count, fixed explicit candidate binding; layers indicate legacy surface, NOT evidence L0 publication is implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/memory/v1/assets",
+      "old": "approved visible team chat_memory assets sorted id",
+      "candidate": "one explicitly configured approved team asset with read ACL; multiple-asset inventory parity NOT claimed"
+    },
+    {
+      "method": "POST",
+      "path": "/memory/v1/search",
+      "old": "default L1; L0/L1 shared published-only SQL LIKE %trim(query)% with SQL %/_ wildcard semantics; created_at DESC,id DESC; limit int clamp1..100,offset int floor0; {layer,items:[{id,layer,content,state:PUBLISHED,created_at}],total,limit,offset,publishedOnly:true}",
+      "candidate": "Strict-conflict retains reviewed native worker L1 and L0 explicit501. reviewed-candidate-v1 merges new independently reviewed L1 with native worker reviewed L1; L0 includes only newly explicitly reviewed ingest publication, not arbitrary raw/native history. Bounded merge2000 items per source, explicit503 on bound/unstable pages rather than silent omission. Real integration pending."
+    },
+    {
+      "method": "POST",
+      "path": "/memory/v1/recall",
+      "old": "required query; top_k int clamp1..20; shared published L1 substring; no matches Chinese answer and modelUsed:false/usage:null; optional external synthesis when configured; fallback retrieval answer on model failure",
+      "candidate": "shared independently reviewed L1 retrieval-only wire implemented; optional synthesis NOT_IMPLEMENTED; does not masquerade missing usage as zero"
+    },
+    {
+      "method": "POST",
+      "path": "/memory/v1/chat/completions",
+      "old": "raw OpenAI JSON or SSE; normalize role/content; latest200 published L1 scoring, top5 or fallback3, one system injection, max tokens clamp4096; x-memory-recalled/x-memory-mode:team; no chat capture; upstream HTTP errors raw; no stable paid-call idempotency gate",
+      "candidate": "explicit legacy-no-capture-single-injection profile implements approved L1 latest200 shared recall, raw JSON/SSE and headers through actual auth-enabled candidate Proxy with native memory/session/extraction/storage disabled. Dedicated native SQLite claim/complete receipt adds operation-scoped UNKNOWN no replay. JSON/SSE body limit4MiB and300s time bound are explicit safety differences. No supplied operation key uses generated key returned in x-tdai-operation-id; clients must retain it for retries. Default native-own-scope profile retains409 and is NOT legacy chat. Explicit reviewed-candidate-v1 uses bounded merged new-approved L1 and existing approved-worker L1 before latest200 scoring; synthetic single-injection/UNKNOWN-no-replay guards pass, real Proxy integration pending."
+    },
+    {
+      "method": "POST",
+      "path": "/memory/v1/ingest",
+      "old": "member write synchronously publishes every raw L0 and deterministic_v1 L1='团队记忆: '+first.strip()[:4000], operation_gate/extraction_job same receipt; response200 accepted/idempotent/l0_ids/l1_ids/counts/modelCalls0",
+      "candidate": "Explicit legacyPolicy=reviewed-candidate-v1: HTTP202 versioned pending candidate receipt, stable scoped idempotency key required; no L0/L1 publication before independent reviewer/admin approval. Strict-conflict remains409. Candidate get/review routes use original verified user and native SQLite authority. Implementation plus lightweight tests only; full real-authority HTTP/type/build/restore gates pending."
+    },
+    {
+      "method": "GET/POST",
+      "path": "/memory-hub/team/",
+      "old": "HttpOnly session old /api/v1 team/get|list, team-member/list, team-assets/layer/search; approved published-only team memory and role-readonly view",
+      "candidate": "Implemented actual readonly team/member/memory tables with search/page/empty/error UI and old /api/v1 wire mapping. Cookie-only current Panel verifySession, original user key; metadata via current meta read after shared-asset ACL gate; memory exclusively Core approved L1 query, never owner-scope native layer. Raw L0 explicit501; counts unknown L0=null not fabricated0. Real Panel cookie/Core diagnostic team-readonly-b182/182 passes; adjacent source drift NONFINAL; browser GUI NOT_RUN."
+    }
+  ],
+  "identity": {
+    "old": "registry digest resolves personal Core key, verifies personal Panel identity, identity_link maps to shared subject+agent, role equality, HMAC delegation/JTI/epoch then legacy DB direct data access",
+    "candidate": "explicit isolated native user key verified per request; no identity remapping, no old registry/config/key/env access, no body subject trust; original user key plus service credential required internally, service alone never grants team read"
+  },
+  "idempotency": {
+    "oldIngest": "global idem key table; same asset/user reuses original IDs even if request content changed; different asset/user409",
+    "nativeCandidateIngest": "hashed stable operation key, native receipt same payload reuses IDs; changed payload409 (deliberate stronger content binding)",
+    "legacyChat": "new receipt scope instance/team/asset/actor/operation, hash original body plus authorized recall IDs/version/content; CLAIMED durable before external call, same operation409 and changed hash409; ACK loss never repeats provider; completion terminal CAS only; usageUnknown retained; no transcript capture"
+  },
+  "conflicts": [
+    {
+      "id": "SYNCHRONOUS_NEW_PUBLISHED_INGEST",
+      "input": {
+        "messages": [
+          {
+            "content": "上线窗口周五20点"
+          }
+        ],
+        "idempotency_key": "release-window-1"
+      },
+      "oldOutput": {
+        "http": 200,
+        "code": 200,
+        "message": "OK",
+        "data": {
+          "accepted": true,
+          "idempotent": false,
+          "l0_ids": [
+            "l0-old-id"
+          ],
+          "l1_ids": [
+            "l1-old-id"
+          ],
+          "counts": {
+            "l0": 1,
+            "l1": 1
+          },
+          "modelCalls": 0
+        }
+      },
+      "oldState": "L0 raw and deterministic L1 PUBLISHED immediately, other members can read before independent review",
+      "newSafety": "member must submit candidate; independent reviewer/admin approve; submitter including admin cannot self-review",
+      "options": [
+        {
+          "id": "A",
+          "recommend": true,
+          "authorizationNeeded": "user explicitly permits HTTP202/versioned candidate receipt instead of old200 synchronous published; independent review required",
+          "current": "AUTHORIZED_IMPLEMENTED_PENDING_INTEGRATION_TEST"
+        },
+        {
+          "id": "B",
+          "authorizationNeeded": "retain409 for new ingest; separately authorize already-published ID/source-preserving migration only; no automatic new publication",
+          "current": "409 retained; migration NOT_AUTHORIZED_NOT_RUN"
+        }
+      ],
+      "selection": "A"
+    },
+    {
+      "id": "RAW_L0_SOURCE_NOT_PUBLICATION",
+      "input": {
+        "layer": "L0",
+        "query": "上线"
+      },
+      "example": "raw L0='上线周五；私密手机号...' while approved L1='上线周五'",
+      "oldOutput": "published raw L0 returned in full only if its old state was PUBLISHED",
+      "newSafety": "L1 source_message_ids prove lineage, not permission to disclose full raw transcript; native L0 has no authoritative publication state",
+      "options": [
+        {
+          "id": "A",
+          "recommend": true,
+          "authorizationNeeded": "user explicitly approves legacy interface L0 unavailable until independent raw-L0 review/publication is designed",
+          "current": "501 explicit boundary"
+        },
+        {
+          "id": "B",
+          "authorizationNeeded": "separate already-PUBLISHED migration manifest preserving IDs/source/version and explicit per-record public state; no personal history migration",
+          "current": "NOT_AUTHORIZED_NOT_RUN"
+        }
+      ]
+    }
+  ],
+  "testEvidence": {
+    "oldGuard": "21 preparation tests, not real Core/Panel/Proxy evidence",
+    "preservedOriginalExpectations": "legacy-adapter/guard.test.mjs and synthetic-real-endpoints.mjs unchanged; original409 semantic failures retained",
+    "currentRealDiagnostic": "I142/142 passed including ACKloss/partial/tool/secret nonleak; source drift server.ts makes NONFINAL",
+    "fullLegacyParity": "FAILED",
+    "trueExternalProvider": "NOT_USED",
+    "teamReadonly": "team-readonly-b-20261028 independent suite182/182 PASS includes existing safety stack plus40 added team checks; original Legacy142 source unchanged; runtime source drift adjacent files NONFINAL",
+    "reviewedCandidateLightweight": {
+      "stateMachine": 26,
+      "adapterRequestResponse": 17,
+      "nativeHandlerBoundary": 10,
+      "sqliteReopen": 4,
+      "privateOwnerOnlyPurePermission": 13,
+      "originalGuard": 21,
+      "realMetadataAuthorizationPassed": false,
+      "fullLegacyParity": "NOT_ACCEPTED",
+      "independentReviewFindings": "Four addressed with source changes/regressions; not real-authority acceptance"
+    }
+  },
+  "currentDecision": {
+    "recordedAt": "2026-11-02T17:34:53.661252+00:00",
+    "D1": "B",
+    "D2": "A",
+    "D3": "A",
+    "status": "AUTHORIZED_IMPLEMENTATION_PENDING_INTEGRATION_ACCEPTANCE",
+    "authority": "Explicit user selections; F2-OWNER-DECISIONS.json",
+    "productionSwitchAllowed": false,
+    "pendingRealAcceptance": true
+  }
+}

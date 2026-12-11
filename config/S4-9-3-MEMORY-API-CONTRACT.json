@@ -1,0 +1,145 @@
+{
+  "schema": "s4-9-3-memory-api-contract-v1",
+  "status": "FROZEN_CANDIDATE_ONLY",
+  "createdAt": "2026-10-20",
+  "scope": "production /memory/v1 team memory API, non-public candidate first",
+  "teamId": "team-s4-43-51-prod",
+  "assetId": "team-asset-s4-prod-chat-memory",
+  "members": {
+    "43": {"sharedUserId": "shared-user-43-prod", "role": "admin", "status": "active"},
+    "51": {"sharedUserId": "shared-user-51-prod", "role": "member", "status": "active"},
+    "45": {"sharedUserId": "shared-user-45-prod", "role": "member", "status": "active", "decision": "PENDING_TEST_OR_FORMAL"}
+  },
+  "auth": {
+    "primary": "Authorization: Bearer <Core User Key>",
+    "compatibility": "x-tdai-user-key: <Core User Key>",
+    "queryKeyAllowed": false,
+    "verification": "existing personal panel /memory-hub/api/v1/meta/auth/verify",
+    "plaintextKeyStored": false,
+    "plaintextKeyLogged": false
+  },
+  "identityResolution": [
+    "Core User Key",
+    "personal panel verify",
+    "personal user_id",
+    "production identity_links",
+    "shared_user_id / team_id / role",
+    "short-lived HMAC delegation",
+    "Team Core"
+  ],
+  "endpoints": {
+    "GET /memory/v1/scopes": "team scope, role, asset, member count",
+    "POST /memory/v1/ingest": "append L0 and deterministic/queued L1, idempotent",
+    "POST /memory/v1/recall": "PUBLISHED-only retrieval plus optional deepseek-flash synthesis",
+    "POST /memory/v1/search": "PUBLISHED-only L0/L1 search with pagination",
+    "GET /memory/v1/assets": "approved team chat_memory assets only"
+  },
+  "scope": {
+    "teamOnly": true,
+    "layers": ["L0", "L1"],
+    "assetType": "chat_memory",
+    "publishedOnly": true,
+    "personalAssetsExposed": false,
+    "l2L3": false,
+    "wikiSkillCodeGraph": false,
+    "physicalDelete": false,
+    "crossTeam": false
+  },
+  "permissions": {
+    "admin": "43: read, write, member/asset management, team audit",
+    "member": "51/45: read and write team chat_memory; cannot manage members/assets/ACL/visibility",
+    "nonMember": "deny",
+    "privatePersonalAsset": "deny",
+    "tamperedTeamOrUserField": "deny"
+  },
+  "delegation": {
+    "algorithm": "HMAC-SHA256",
+    "fields": ["iss", "aud", "jti", "sub", "team_id", "agent_id", "role", "scope", "auth_epoch", "iat", "exp"],
+    "ttlSeconds": 300,
+    "jtiReplayRejected": true,
+    "authEpochMismatchRejected": true,
+    "memberRemovalRevokes": true,
+    "browserReceivesSharedCredential": false,
+    "signingKeyMode": "0600"
+  },
+  "ingest": {
+    "l0": "store message content as PUBLISHED",
+    "l1": "deterministic/queued extraction; no model call by default",
+    "idempotencyKey": true,
+    "maxMessages": 20,
+    "maxMessageChars": 8000,
+    "modelCalls": 0
+  },
+  "recall": {
+    "retrieval": "team asset, PUBLISHED L1, top-k",
+    "model": "deepseek-flash",
+    "modelRoute": "https://api.zhongjx.xyz/v1",
+    "hardCap": null,
+    "perRequestMaxTokens": "required safety limit",
+    "usageLogging": "required",
+    "manualKillSwitch": "required",
+    "fallback": "retrieval-only on model failure or kill switch",
+    "citations": "return record ids",
+    "silentRetry": false
+  },
+  "audit": {
+    "login": true,
+    "ingest": true,
+    "recall": true,
+    "search": false,
+    "modelUsage": "tokens and result status",
+    "denials": true,
+    "noKeys": true
+  },
+  "rateLimits": {
+    "authFailures": "5 per identity per 10 minutes",
+    "ingestPerMinute": 60,
+    "recallPerMinute": 30,
+    "searchPerMinute": 120
+  },
+  "deployment": {
+    "memoryApiPort": 20233,
+    "bind": "172.18.0.1",
+    "publicRoute": "NOT_ENABLED",
+    "formalRouteStage": "S4-9-6",
+    "teamPageStage": "S4-9-4",
+    "trialRoute": "RETAIN_UNTIL_USER_APPROVES_OFFLINE"
+  },
+  "testing": {
+    "fakePersonalPanels": true,
+    "syntheticTeamMembers": true,
+    "realModelCalls": 0,
+    "realCoreKeys": "human gate only",
+    "noPublicRoute": true,
+    "tests": [
+      "scopes for 43/51/45",
+      "admin/member/non-member access",
+      "51/45 cannot manage",
+      "ingest idempotency",
+      "search pagination",
+      "recall retrieval",
+      "delegation jti/auth_epoch",
+      "member removal revokes",
+      "no key plaintext",
+      "no /memory/v1 public route"
+    ]
+  },
+  "gates": {
+    "S4_9_2_CORE": "PASS",
+    "MEMBER45_DECISION": "PENDING_USER_CONFIRMATION",
+    "REAL_MODEL_RECALL": "PENDING_IMPLEMENTATION_AND_USAGE_CHECK",
+    "FORMAL_MEMORY_ROUTE": "NOT_ENABLED",
+    "MEMORY_TRIAL_OFFLINE": "USER_TRIGGERED_ONLY"
+  },
+  "prohibited": [
+    "personal memory root access",
+    "plaintext Core User Key storage",
+    "shared credential in browser",
+    "L2/L3 or non-chat_memory assets",
+    "cross-team access",
+    "physical delete",
+    "public route switch before acceptance",
+    "batch migration",
+    "silent model retries"
+  ]
+}

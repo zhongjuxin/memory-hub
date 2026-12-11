@@ -1,0 +1,273 @@
+{
+  "archive": {
+    "bytes": 121133,
+    "crcAndMemberHashesVerified": true,
+    "deterministicDoubleGeneration": true,
+    "file": "tdai-memory-agents.zip",
+    "members": 29,
+    "sha256": "a0e3715b88eab5e8b43d46f3948961a8b536506cd99cdbf1a4cfc829994b6f82"
+  },
+  "archiveTimestamp": "2026-10-25T00:00:00",
+  "credentialsIncluded": false,
+  "files": [
+    {
+      "bytes": 1315,
+      "gitBlob": "86fd8a122221fc402da9fd64724172d08c6bbbd3",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "LICENSE",
+      "sha256": "bcaf06dea1a63d27aab5633035b620e0127295583456c2a9402565ef63ecb0b0",
+      "unchanged": true
+    },
+    {
+      "bytes": 6917,
+      "gitBlob": "9dca08d8f2f0b795464aca22984460485f9d84fe",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "adapters/opencode/README.md",
+      "sha256": "ee247c3069a21a8758f120c7aabb772b6a994f605cdc200d5c1f358ee52680c5",
+      "unchanged": true
+    },
+    {
+      "bytes": 6757,
+      "gitBlob": "03cb3724b04908c3c41b309991b861bb57e117c7",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "adapters/opencode/README_CN.md",
+      "sha256": "8fe4b2de9b654ff0eafe9084178d187fe28c3aecd8ad368b7ca67755a77182ec",
+      "unchanged": true
+    },
+    {
+      "bytes": 549,
+      "gitBlob": "1c181391e416b6b5c1fd64b3a0b954fe4d88293d",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "adapters/opencode/opencode.json",
+      "sha256": "8788080679d9850c283543e428fa42984349cb64b610c7fe356b6b0b6de1f935",
+      "unchanged": true
+    },
+    {
+      "bytes": 598,
+      "gitBlob": "13e3313f2e3d97b13e3f2a1c17e180e30459bea7",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "adapters/opencode/opencode.v2.json",
+      "sha256": "1a29c196e241a92578f56a7f6a80d018638ce3de6ae607a580eac1ebf248b975",
+      "unchanged": true
+    },
+    {
+      "bytes": 1963,
+      "gitBlob": "3774a207e4c2b545a10e6f7a30a191962a7d3ca0",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "adapters/opencode/validate.js",
+      "sha256": "baac7017018ef98b2ad128a665523102636df6ec7fc36b13a55404f8c2763591",
+      "unchanged": true
+    },
+    {
+      "bytes": 9243,
+      "gitBlob": "17e49440cd1939420367b6129b3cb7cf4e0f4ac1",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/README.md",
+      "sha256": "3c636abbc30e245ad757b42718c4531fc8e796401153e754ec2ff0f7c74725b7",
+      "unchanged": true
+    },
+    {
+      "bytes": 20749,
+      "gitBlob": "b372315a1560f5751b6cbc879498cc02b67fc9e9",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/adapter-agent-development.md",
+      "sha256": "5e781f0d7dfe56ecee036f115f1923a30d4ec36ebfd3f9dbb8cac840aa848f55",
+      "unchanged": true
+    },
+    {
+      "bytes": 103650,
+      "gitBlob": "dd842dd2c04bf3f6ac1df56bcbed15bebede8248",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/asset-import.ts",
+      "sha256": "4cad54a10c88217c2137998ef461c1b6e6fc729903b189c5a515382f6d8acff6",
+      "unchanged": true
+    },
+    {
+      "bytes": 5563,
+      "gitBlob": "1a2230d95c32957208ceeeec83fc9b71b380ea33",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/claude-code/README.md",
+      "sha256": "2b59ce43129d3ed5f205ac6d957bfc3f4cf1fd1d5cd06ab2eb40ccbca65155d1",
+      "unchanged": true
+    },
+    {
+      "bytes": 1652,
+      "gitBlob": "27fcb3b9bc4891e2d44be45875a5054cc4b43bba",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/claude-code/asset-import.md",
+      "sha256": "095d9ffcf5dcc76c423e87e8995bdba7a449fd7a0971af27afde8fb7eba506df",
+      "unchanged": true
+    },
+    {
+      "bytes": 5284,
+      "gitBlob": "99f596609d27654f0fb37507d9fa0732e26d6983",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/codebuddy/README.md",
+      "sha256": "97e2815adc236666bb731cfbb9445dfb8a4f54b30b5de18fa5ab9c42664dea16",
+      "unchanged": true
+    },
+    {
+      "bytes": 1659,
+      "gitBlob": "88a969f8f6b30f513e02ca09dd3d5d1453b9ee63",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/codebuddy/asset-import.md",
+      "sha256": "ec1b09aed3c25754b587ca7d51f0f83bb5f134cd4982c9b8310c8177eda9941a",
+      "unchanged": true
+    },
+    {
+      "bytes": 6908,
+      "gitBlob": "649f3bb80904aa4d465592e2c360c98d8bf9f701",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/codex/README.md",
+      "sha256": "0f959b5f6f54b06f67669a92c85243c7240d5692d7e2460c81bf29426099e5a4",
+      "unchanged": true
+    },
+    {
+      "bytes": 2084,
+      "gitBlob": "f115f4a432ad78ac91248b803581f437af9dea2c",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/codex/asset-import.md",
+      "sha256": "f859ae8aee24fdbcf0148f9ef4852313bfead8cc1e9e81281c3d6505376397b1",
+      "unchanged": true
+    },
+    {
+      "bytes": 22963,
+      "gitBlob": "21370c988aefd2e12411a4782fd52827514326a4",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/dsh/README.md",
+      "sha256": "619bcbee1631e59cc400c6ba4fb789a95fc3623f748fea7cf0b9dc71eb30f206",
+      "unchanged": true
+    },
+    {
+      "bytes": 2377,
+      "gitBlob": "142bcdc1c08de4c5ef9d7a00e2c1af143adbdbe9",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/dsh/asset-import.md",
+      "sha256": "17addd5178554de62e670e711dc65ec9cf335654cb1a274a8d03d3a65e117785",
+      "unchanged": true
+    },
+    {
+      "bytes": 3430,
+      "gitBlob": "b169df3241b53a1c7e72871fc4090f2ca7860430",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/hermes/README.md",
+      "sha256": "47883bbf6faa10fba75c6c2fec45c631466cf48a412fc2a4c9ebd06e5ccf8c7c",
+      "unchanged": true
+    },
+    {
+      "bytes": 2615,
+      "gitBlob": "1d1ad5f303069eee8540f386c5eb7fc250ea5252",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/hermes/asset-import.md",
+      "sha256": "202b81f5ef33a7b156fdf23e45216d90ecfdb626f35a99a4c1c9a998017c4611",
+      "unchanged": true
+    },
+    {
+      "bytes": 3756,
+      "gitBlob": "a71cafef1fa4952ebd4964b20dcf11a9a39e63f5",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/openclaw/README.md",
+      "sha256": "783cd1a6364b9bfa04b3da82c198fb072445d366ba12a4e03ad2d06f34b660f1",
+      "unchanged": true
+    },
+    {
+      "bytes": 2134,
+      "gitBlob": "a9a56d231ca3350b7877d09210696585a93ff0d5",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/openclaw/asset-import.md",
+      "sha256": "65e0aa7da82cea44c87d354959a7971ad322057b4a744e03f0ba879c2ef989e0",
+      "unchanged": true
+    },
+    {
+      "bytes": 8043,
+      "gitBlob": "586f9c8d66116cf494fd8493a57e56cd25f40873",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/opencode/README.md",
+      "sha256": "020f35e0c0e2091282c5c4e86332530b65c30d30d00cd4a1cb6cb9572a4fd52e",
+      "unchanged": true
+    },
+    {
+      "bytes": 46632,
+      "gitBlob": "1f49b5360e567474e091410fea2d64d38b0ec224",
+      "license": "MIT",
+      "mode": "100755",
+      "path": "agents/setup-proxy.sh",
+      "sha256": "7e7489b3c444b16fb059a7e866be6a07f8cc700e982f359fb66870c6f8277774",
+      "unchanged": true
+    },
+    {
+      "bytes": 10346,
+      "gitBlob": "b9d377a42f4c427334d8be1bcc9ac4a81a182cd4",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/skills/setup-proxy/SKILL.md",
+      "sha256": "557d6b8c4ce7ae2846fb2172a81eb36800c801dd73d4ea6978a55fb6af37ebee",
+      "unchanged": true
+    },
+    {
+      "bytes": 46355,
+      "gitBlob": "c09730987a7381fcb70c616df80f3685de85de29",
+      "license": "MIT",
+      "mode": "100755",
+      "path": "agents/skills/setup-proxy/setup-proxy.sh",
+      "sha256": "d0d4a727a862fbcf1b4a939697f553b5473bcec82f015c26405a71f18606291b",
+      "unchanged": true
+    },
+    {
+      "bytes": 4997,
+      "gitBlob": "360254c413d31f52408400734a8574acfc78f055",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/workbuddy/README.md",
+      "sha256": "0b2a24aad06b49e7bf82f4890b6f1980a47a8f6772e979d6aa1f32cc45cbeca6",
+      "unchanged": true
+    },
+    {
+      "bytes": 1711,
+      "gitBlob": "e14960c8fb86b61cd8c734aaa6178c16863a6a76",
+      "license": "MIT",
+      "mode": "100644",
+      "path": "agents/workbuddy/asset-import.md",
+      "sha256": "3e60ce52deacfeeba2314ef6acb779d44b24aa3f24210832f4c4e56a30508dd5",
+      "unchanged": true
+    }
+  ],
+  "format": "reviewed-source-client-bundle-v1",
+  "generatedGuide": "CLIENT-BUNDLE-GUIDE.txt",
+  "license": "MIT; actual upstream root LICENSE included",
+  "opaquePreviousZipUsed": false,
+  "reviewNotes": [
+    "Setup scripts are unchanged upstream source. When explicitly run by the recipient, they inspect supported client configs, ask for an endpoint/key/model, probe the chosen server, back up and write client settings. They do not run on download or extraction.",
+    "Asset importer is unchanged upstream TypeScript, imports Node built-ins only and scans local client history only when the recipient explicitly runs it. Some formats optionally use local zstd/unzstd or node:sqlite.",
+    "The original source defaults to localhost development endpoints. Supply actual Panel/Proxy endpoints and business user credentials privately; none are embedded in this bundle.",
+    "Local client configuration can contain user-supplied API credentials by design; this is separate from browser HttpOnly Panel session storage.",
+    "Upstream documents may describe optional features, repository-only commands or historical test outcomes; these are not candidate F2 or GUI acceptance claims.",
+    "Binary screenshots are deliberately omitted. DSH documentation image references may not render; setup and import scripts are complete.",
+    "No npm packages, downloaded installers, external assets, generated browser credentials or old opaque archive contents are included."
+  ],
+  "scriptsExecutedDuringGeneration": false,
+  "sourceCommit": "6a4bb55ea54834d8265ce52024d3e3c75db30d38",
+  "sourceSelection": "git ls-files -s agents adapters LICENSE; plain .md/.sh/.ts/.js/.json only; exact Git blob match"
+}

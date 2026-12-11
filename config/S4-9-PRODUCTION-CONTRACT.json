@@ -1,0 +1,83 @@
+{
+  "schema": "s4-9-production-contract-v1",
+  "status": "FROZEN_NON_PUBLIC_DEPLOYMENT",
+  "createdAt": "2026-10-20",
+  "teamId": "team-s4-43-51-prod",
+  "teamName": "S4 43/51 生产团队",
+  "assetId": "team-asset-s4-prod-chat-memory",
+  "assetName": "S4 生产团队记忆",
+  "members": [
+    {
+      "label": "43",
+      "displayName": "43",
+      "sharedUserId": "shared-user-43-prod",
+      "agentId": "shared-agent-43-prod",
+      "role": "admin"
+    },
+    {
+      "label": "51",
+      "displayName": "51",
+      "sharedUserId": "shared-user-51-prod",
+      "agentId": "shared-agent-51-prod",
+      "role": "member"
+    }
+  ],
+  "ports": {
+    "teamCore": 20231,
+    "identityBroker": 20232,
+    "memoryApi": 20233
+  },
+  "bind": {
+    "teamCore": "127.0.0.1",
+    "identityBroker": "127.0.0.1",
+    "memoryApi": "172.18.0.1"
+  },
+  "paths": {
+    "teamRoot": "state/team-root",
+    "teamMetadata": "state/team-root/metadata/metadata.sqlite",
+    "teamMemory": "state/team-root/memory/memory.sqlite",
+    "brokerRoot": "state/broker",
+    "credentialRegistry": "state/broker/credential-registry.sqlite",
+    "identityLinks": "state/broker/identity-links.sqlite",
+    "sessionRevocations": "state/broker/team-session-revocations.sqlite",
+    "delegationJti": "state/broker/team-delegation-jti.sqlite",
+    "enrollmentInvites": "state/broker/enrollment-invites.sqlite",
+    "teamSessions": "state/broker/team-sessions.sqlite",
+    "brokerAudit": "state/broker/broker-audit.sqlite",
+    "delegationSigningKey": "state/broker/delegation-signing.key"
+  },
+  "model": {
+    "route": "https://api.zhongjx.xyz/v1",
+    "name": "deepseek-flash",
+    "hardCap": null,
+    "scope": "recall_only_v1",
+    "safeguards": [
+      "per-request max tokens",
+      "usage logging",
+      "manual kill switch",
+      "retrieval-only fallback"
+    ]
+  },
+  "teamPage": {
+    "path": "/memory-hub/team",
+    "integration": "session_shim_link",
+    "nativeTab": "conditional_custom_build_not_s4_9_v1",
+    "personalPageUnchanged": true
+  },
+  "memberManagement": {
+    "admin": "43",
+    "addRemove": "ENROLLMENT_REQUIRED",
+    "inviteTtlSeconds": 86400,
+    "protectedMembers": ["shared-user-43-prod", "shared-user-51-prod"]
+  },
+  "pilot": "DEFERRED_NO_ASSET_SELECTED",
+  "trialRoute": "RETAIN_UNTIL_USER_APPROVES_OFFLINE",
+  "realEnrollment": "PENDING",
+  "formalRoute": "NOT_ENABLED",
+  "officialTencentDbReference": {
+    "repo": "https://github.com/TencentCloud/TencentDB-Agent-Memory",
+    "localCommit": "8b86874",
+    "license": "MIT",
+    "usage": "reference_only_not_deployed"
+  }
+}

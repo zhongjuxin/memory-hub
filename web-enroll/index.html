@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>S4 生产身份登记</title>
+  <link rel="stylesheet" href="./style.css?v=20261020a">
+</head>
+<body>
+  <div id="login-view" class="view login-view">
+    <div class="login-card">
+      <div class="brand">S4 生产身份登记</div>
+      <div class="notice">
+        临时登记入口，不是正式 <code>/memory/v1</code>。用于 43/51 生产身份登记和新成员邀请。
+      </div>
+      <form id="login-form" autocomplete="off">
+        <div id="label-group">
+          <label for="login-label">选择身份</label>
+          <select id="login-label">
+            <option value="43">43</option>
+            <option value="51">51</option>
+          </select>
+          <p class="hint">已登记成员选择自己的身份；新成员使用邀请码。</p>
+        </div>
+        <label for="login-invite">邀请码（新成员填写，43/51 留空）</label>
+        <input id="login-invite" type="text" autocomplete="off" spellcheck="false"
+               placeholder="43 生成的一次性邀请码">
+        <label for="login-key">Core User Key</label>
+        <input id="login-key" type="password" autocomplete="off" spellcheck="false"
+               placeholder="输入你自己的 Core User Key">
+        <button type="submit">登记并登录</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+      <p class="hint">Key 只在本次登记中使用，不保存、不显示、不写入日志。</p>
+    </div>
+  </div>
+
+  <div id="app-view" class="view app-view hidden">
+    <header class="app-header">
+      <div>
+        <div class="brand">S4 生产身份登记</div>
+        <div id="app-subtitle" class="muted"></div>
+      </div>
+      <div class="who">
+        <span id="who-label" class="who-label"></span>
+        <span id="who-role" class="badge"></span>
+        <button id="logout" type="button" class="secondary">退出</button>
+      </div>
+    </header>
+
+    <div class="notice">
+      登记成功不等于正式上线。团队页面和 <code>/memory/v1</code> 尚未开放。
+    </div>
+
+    <section id="success-card" class="card">
+      <h2>身份登记成功</h2>
+      <p id="success-text"></p>
+      <p class="muted">shared user：<span id="shared-user"></span></p>
+    </section>
+
+    <section id="pending-card" class="card hidden">
+      <h2>登记已完成，等待加入团队</h2>
+      <p>43 需要将你加入生产团队后，团队记忆才会开放。</p>
+    </section>
+
+    <section id="admin-section" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>成员管理</h2>
+          <p class="muted">43 可以生成一次性邀请、添加已登记成员、移除成员。43/51 受保护。</p>
+        </div>
+      </div>
+
+      <h3>当前成员</h3>
+      <div id="member-list" class="list"></div>
+
+      <h3>待加入成员</h3>
+      <div id="pending-list" class="list"></div>
+
+      <h3>生成邀请</h3>
+      <form id="invite-form" class="inline-form">
+        <select id="invite-label"></select>
+        <button type="submit">生成一次性邀请</button>
+      </form>
+      <div id="invite-result" class="invite-result"></div>
+
+      <h3>有效邀请</h3>
+      <div id="invite-list" class="list"></div>
+    </section>
+
+    <p id="admin-message" class="result" role="status"></p>
+  </div>
+
+  <script src="./app.js?v=20261020b" defer></script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+/**
+ * L1 Memory Writer: writes extracted memories to JSONL files.
+ *
+ * File naming: records/YYYY-MM-DD.jsonl (daily shards, all sessions merged).
+ * Each record includes sessionKey for traceability.
+ *
+ * Write strategy:
+ * - JSONL is the append-only persistent store (source of truth for backup/recovery).
+ * - VectorStore (SQLite) is the primary retrieval engine.
+ * - On update/merge, old records are deleted from VectorStore in real-time;
+ *   JSONL is append-only and cleaned up periodically by memory-cleaner.
+ *
+ * Supports store (append), update, merge, and skip operations.
+ *
+ * v3: Aligned with Kenty's prompt output format — 3 memory types (persona/episodic/instruction),
+ * numeric priority, scene_name, source_message_ids, metadata, timestamps.
+ */
+
+import crypto from "node:crypto";
+import { DEFAULT_ISOLATION_ID, type IMemoryStore } from "../store/types.js";
+import type { EmbeddingService } from "../store/embedding.js";
+import { StorageAdapter } from "../storage/adapter.js";
+import { LocalStorageBackend } from "../storage/local-backend.js";
+import { currentWorker } from "../state/trusted-worker.js";
+import { recoverL1Replacements, writeReplacementJournal, replacementRecordHash, isCommittedL1Replacement, type L1ReplacementJournal } from "../memory-generation-log/l1-replacement-journal.js";
+import { StoragePaths } from "../storage/types.js";
+import type { Logger } from "../types.js";
+
+// ============================
+// Types
+// ============================
+
+/** L1 memory types: chat-mode legacy types + code/work-mode team memory types. */
+export type MemoryType =
+  | "persona"
+  | "episodic"
+  | "instruction"
+  | "work_fact"
+  | "work_task"
+  | "work_method"
+  | "work_artifact";
+
+/** Metadata for episodic memories (activity time range) */
+export interface EpisodicMetadata {
+  activity_start_time?: string; // ISO 8601
+  activity_end_time?: string; // ISO 8601
+}
+
+/**
+ * A persisted memory record in L1 JSONL files.
+ *
+ * v3 changes from v2:
+ * - `importance: "high"|"medium"|"low"` → `priority: number` (0-100, -1 for strict global instructions)
+ * - Added `scene_name`, `source_message_ids`, `metadata`, `timestamps`
+ * - Removed `keywords` (will be rebuilt from content for search)
+ * - MemoryType reduced from 4 to 3 (removed "preference", folded into "persona")
+ */
+export interface MemoryRecord {
+  /** Unique ID for dedup updates */
+  id: string;
+  /** Memory content */
+  content: string;
+  /** Memory type: persona / episodic / instruction */
+  type: MemoryType;
+  /** Priority score: 0-100 (higher = more important), -1 = strict global instruction */
+  priority: number;
+  /** Scene name this memory belongs to */
+  scene_name: string;
+  /** Source message IDs that contributed to this memory */
+  source_message_ids: string[];
+  /** Type-specific metadata (e.g., activity_start_time for episodic) */
+  metadata: EpisodicMetadata | Record<string, never>;
+  /** Timestamp trail: all timestamps related to this memory (for merge history tracking) */
+  timestamps: string[];
+  /** Creation timestamp (ISO) */
+  createdAt: string;
+  /** Last update timestamp (ISO) */
+  updatedAt: string;
+  /** Monotonic version. New memories start at 1; update/merge increments by 1. */
+  version?: number;
+  /** JSONL replay requires the matching durable COMMITTED replacement journal. */
+  replacementOperationId?: string;
+  /** Source session key (conversation channel identifier) */
+  sessionKey: string;
+  /** Source session ID (single conversation instance identifier) */
+  sessionId: string;
+  /** Optional task dimension for L0/L1 filtering. */
+  taskId?: string;
+  /**
+   * Three-dim tenancy isolation (new in this branch).
+   *
+   * `userId` / `agentId` are mandatory for new writes once gateway-level
+   * isolation enforcement is on, but kept optional on the type to avoid
+   * breaking pre-isolation call sites and tests during rollout. The SQLite
+   * upsert defaults them to '' if missing; the migration script backfills
+   * existing rows with `__legacy__`.
+   *
+   * See `docs/l0l3-tenant-isolation-design.md`.
+   */
+  teamId?: string;
+  userId?: string;
+  agentId?: string;
+}
+
+/**
+ * A memory as extracted by LLM (before dedup / persistence).
+ * Matches the output format of Kenty's extraction prompt.
+ */
+export interface ExtractedMemory {
+  content: string;
+  type: MemoryType;
+  priority: number;
+  source_message_ids: string[];
+  metadata: EpisodicMetadata | Record<string, never>;
+  /** Scene name this memory was extracted in */
+  scene_name: string;
+}
+
+export type DedupAction = "store" | "update" | "merge" | "skip";
+
+/**
+ * v3 batch dedup decision — one per new memory, aligned with Kenty's conflict detection prompt.
+ *
+ * Key changes:
+ * - `targetId` → `target_ids` (array, supports multi-target merge/update)
+ * - Added `merged_type`, `merged_priority`, `merged_timestamps` for cross-type merge
+ */
+export interface DedupDecision {
+  /** Which new memory this decision is about */
+  record_id: string;
+  action: DedupAction;
+  /** IDs of existing records to replace/remove (for update/merge) */
+  target_ids: string[];
+  /** Merged/updated content text (for update/merge) */
+  merged_content?: string;
+  /** Best type after merge (for update/merge, may differ from original) */
+  merged_type?: MemoryType;
+  /** Priority after merge (for update/merge) */
+  merged_priority?: number;
+  /** Union of all related timestamps (for update/merge) */
+  merged_timestamps?: string[];
+}
+
+const TAG = "[memory-tdai][l1-writer]";
+
+// ============================
+// Core functions
+// ============================
+
+/**
+ * Generate a unique memory ID.
+ */
+export function generateMemoryId(): string {
+  return `m_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
+}
+
+/**
+ * Write a memory record according to the dedup decision.
+ *
+ * - store: append new record
+ * - update: remove target records + append updated record
+ * - merge: remove target records + append merged record
+ * - skip: do nothing
+ *
+ * v3: supports multi-target removal for update/merge.
+ * v3.1: optional VectorStore + EmbeddingService for dual-write (JSONL + vector).
+ */
+const writerTails = new Map<string, Promise<void>>();
+export async function writeMemory(params: Parameters<typeof writeMemoryUnlocked>[0]): Promise<MemoryRecord | null> {
+  const key = params.baseDir;
+  const previous = writerTails.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const next = new Promise<void>(resolve => { release = resolve; });
+  writerTails.set(key, next);
+  await previous;
+  try { return await writeMemoryUnlocked(params); }
+  finally { release(); if (writerTails.get(key) === next) writerTails.delete(key); }
+}
+async function writeMemoryUnlocked(params: {
+  memory: ExtractedMemory;
+  decision: DedupDecision;
+  baseDir: string;
+  sessionKey: string;
+  sessionId?: string;
+  taskId?: string;
+  /** Tenancy isolation propagated into MemoryRecord and downstream store. */
+  teamId?: string;
+  userId?: string;
+  agentId?: string;
+  logger?: Logger;
+  /** Optional vector store for dual-write (JSONL + vector DB) */
+  vectorStore?: IMemoryStore;
+  /** Optional embedding service (required when vectorStore is provided) */
+  embeddingService?: EmbeddingService;
+  /** StorageAdapter for file operations (COS/local). Falls back to fs when absent. */
+  storage?: StorageAdapter;
+}): Promise<MemoryRecord | null> {
+  const { memory, decision, baseDir, sessionKey, sessionId, taskId, teamId, userId, agentId, logger, vectorStore, embeddingService, storage } = params;
+
+  if (decision.action === "skip") {
+    logger?.debug?.(`${TAG} Skipping memory: ${memory.content.slice(0, 50)}...`);
+    return null;
+  }
+
+  const now = new Date().toISOString();
+
+  const replacing = decision.action === "update" || decision.action === "merge";
+  const durableStorage = storage ?? new StorageAdapter(new LocalStorageBackend(baseDir));
+  if (vectorStore) await recoverL1Replacements({ storage: durableStorage, store: vectorStore });
+  const filter = { teamId: teamId || DEFAULT_ISOLATION_ID, userId: userId || DEFAULT_ISOLATION_ID,
+    agentId: agentId || DEFAULT_ISOLATION_ID, sessionId: sessionId || DEFAULT_ISOLATION_ID, sessionKey, ...(taskId ? { taskId } : {}) };
+  let nextVersion = 1;
+  let sourceIds = [...new Set(memory.source_message_ids)];
+  let targets: Array<{ recordId: string; version: number; updatedAt: string }> = [];
+  let oldTimestamps: string[] = [];
+  if (replacing) {
+    if (!vectorStore?.replaceL1Atomic || !vectorStore.rollbackL1Replacement || !vectorStore.completeL1Replacement || !vectorStore.getL1Replacement) throw new Error("L1_ATOMIC_REPLACEMENT_UNSUPPORTED");
+    const targetIds = [...new Set(decision.target_ids)];
+    if (targetIds.length === 0 || targetIds.length !== decision.target_ids.length) throw new Error("L1_REPLACEMENT_TARGETS_INVALID");
+    const existing = (await vectorStore.queryL1Records({ ...filter, recordIds: targetIds })).filter(row => targetIds.includes(row.record_id));
+    if (existing.length !== targetIds.length || existing.some(row => !targetIds.includes(row.record_id) || row.team_id !== filter.teamId || row.user_id !== filter.userId || row.agent_id !== filter.agentId || row.session_id !== filter.sessionId || row.session_key !== filter.sessionKey || (taskId && row.task_id !== taskId))) throw new Error("L1_REPLACEMENT_TARGET_MISSING_OR_OUT_OF_SCOPE");
+    for (const row of existing) {
+      if (!Number.isSafeInteger(row.version) || row.version < 0) throw new Error("L1_REPLACEMENT_VERSION_UNKNOWN");
+      const metadata: unknown = JSON.parse(row.metadata_json);
+      if (!metadata || typeof metadata !== "object" || !("source_message_ids" in metadata) || !Array.isArray(metadata.source_message_ids) || !metadata.source_message_ids.every((id: unknown) => typeof id === "string" && id.length > 0)) throw new Error("L1_REPLACEMENT_SOURCE_REFS_UNKNOWN");
+      sourceIds.push(...metadata.source_message_ids);
+      oldTimestamps.push(row.timestamp_str, row.timestamp_start, row.timestamp_end);
+    }
+    sourceIds = [...new Set(sourceIds)];
+    // L0 is immutable: exact IDs must resolve within the same identity scope.
+    if (!vectorStore.queryL0Paginated) throw new Error("L1_REPLACEMENT_SOURCE_SCOPE_UNVERIFIABLE");
+    const found = new Set<string>();
+    let offset = 0;
+    while (found.size < sourceIds.length) {
+      const page = await vectorStore.queryL0Paginated({ ...filter, limit: 200, offset });
+      if (page.rows.some(row => row.team_id !== filter.teamId || row.user_id !== filter.userId || row.agent_id !== filter.agentId || row.session_id !== filter.sessionId || row.session_key !== filter.sessionKey)) throw new Error("L1_REPLACEMENT_SOURCE_SCOPE_MISMATCH");
+      for (const row of page.rows) if (sourceIds.includes(row.record_id)) found.add(row.record_id);
+      offset += page.rows.length;
+      if (page.rows.length === 0 || offset >= page.total) break;
+    }
+    if (found.size !== sourceIds.length) throw new Error("L1_REPLACEMENT_SOURCE_MISSING_OR_OUT_OF_SCOPE");
+    targets = existing.map(row => ({ recordId: row.record_id, version: row.version, updatedAt: row.updated_time }));
+    nextVersion = Math.max(...existing.map(row => row.version)) + 1;
+  }
+
+  // Determine final content, type, priority based on action
+  let finalContent: string;
+  let finalType: MemoryType;
+  let finalPriority: number;
+  let finalTimestamps: string[];
+
+  if (decision.action === "merge" || decision.action === "update") {
+    finalContent = decision.merged_content ?? memory.content;
+    finalType = decision.merged_type ?? memory.type;
+    finalPriority = decision.merged_priority ?? memory.priority;
+    finalTimestamps = [...new Set([...oldTimestamps, ...(decision.merged_timestamps ?? []), now].filter(Boolean))];
+  } else {
+    // store
+    finalContent = memory.content;
+    finalType = memory.type;
+    finalPriority = memory.priority;
+    finalTimestamps = [now];
+  }
+
+  const record: MemoryRecord = {
+    id: decision.record_id || generateMemoryId(),
+    content: finalContent,
+    type: finalType,
+    priority: finalPriority,
+    scene_name: memory.scene_name,
+    source_message_ids: sourceIds,
+    metadata: memory.metadata,
+    timestamps: finalTimestamps,
+    createdAt: now,
+    updatedAt: now,
+    version: nextVersion,
+    sessionKey,
+    sessionId: sessionId || DEFAULT_ISOLATION_ID,
+    taskId,
+    teamId,
+    // Tenancy isolation — propagated end-to-end so SQLite / TCVDB upsert
+    // can persist the row's owner. Empty strings preserve pre-isolation
+    // behaviour for callers that haven't been updated yet.
+    userId: userId || DEFAULT_ISOLATION_ID,
+    agentId: agentId || DEFAULT_ISOLATION_ID,
+  };
+
+  const shardDate = formatLocalDate(new Date());
+  const recordKey = StoragePaths.record(shardDate);
+
+  // Helper: append a JSONL line
+  // - standalone (no storage): write to local fs
+  // - service (storage provided): write via StorageAdapter, no fs fallback
+  //
+  // Guard log (CR-2 fix, 2026-05-19): if storage is absent, emit a warn so any
+  // missed wiring (e.g. caller forgot to pass storage in service mode) is
+  // immediately visible instead of silently writing to ephemeral pod fs.
+  // In standalone mode this warn is benign — the gateway auto-wires a
+  // LocalStorageBackend at startup (server.ts:199-203), so storage should
+  // normally be defined. Seeing this warn = caller forgot to pass it.
+  const appendRecord = async (line: string) => {
+    if (storage) {
+      await storage.appendFile(recordKey, line);
+    } else {
+      logger?.warn?.(
+        `${TAG} [CR-2 guard] writeMemory called without storage adapter; ` +
+        `falling back to local fs at ${baseDir}/records/${shardDate}.jsonl. ` +
+        `In service mode this means JSONL is written to ephemeral pod fs and ` +
+        `will be lost on restart. Caller must pass 'storage' to writeMemory.`,
+      );
+      const fs = await import("node:fs/promises");
+      const path = await import("node:path");
+      const recordsDir = path.default.join(baseDir, "records");
+      await fs.default.mkdir(recordsDir, { recursive: true });
+      await fs.default.appendFile(path.default.join(recordsDir, `${shardDate}.jsonl`), line, "utf-8");
+    }
+  };
+
+  if (replacing) {
+    const store = vectorStore!;
+    const operationId = crypto.randomUUID();
+    record.replacementOperationId = operationId;
+    if (targets.some(target => target.recordId === record.id)) throw new Error("L1_REPLACEMENT_REQUIRES_NEW_ID");
+    let embedding: Float32Array | undefined;
+    if (embeddingService) {
+      await currentWorker()?.check();
+      embedding = await embeddingService.embed(record.content);
+      await currentWorker()?.check();
+    }
+    const journal: L1ReplacementJournal = { schemaVersion: 1, operationId, state: "PREPARED", recordId: record.id, recordKey,
+      recordSha256: replacementRecordHash(record), targets, ...(currentWorker() ? { workerOwned: true } : {}) };
+    await writeReplacementJournal(durableStorage, journal);
+    let committed = false;
+    try {
+      await currentWorker()?.check();
+      if (!await store.replaceL1Atomic!({ operationId, record, targets, filter, embedding })) throw new Error("L1_REPLACEMENT_ATOMIC_FAILED");
+      await currentWorker()?.check();
+      await appendRecord(JSON.stringify(record) + "\n");
+      await writeReplacementJournal(durableStorage, { ...journal, state: "COMMITTED" });
+      committed = true; // The durable file decision precedes finalizing the SQLite undo entry.
+      if (!await store.completeL1Replacement!(operationId)) throw new Error("L1_REPLACEMENT_FINALIZE_FAILED");
+      return record;
+    } catch (error) {
+      if (!committed && !currentWorker()) {
+        // A backend may persist the commit decision and then report an IO error.
+        // Re-read it before undoing; an unknowable outcome is isolated, never guessed.
+        if (await isCommittedL1Replacement(durableStorage, record)) throw error;
+        if (!await store.rollbackL1Replacement!(operationId)) throw new Error("L1_REPLACEMENT_ROLLBACK_FAILED", { cause: error });
+        await writeReplacementJournal(durableStorage, { ...journal, state: "ROLLED_BACK" });
+      }
+      throw error;
+    }
+  } else {
+    // store: append a new line
+    try {
+      await appendRecord(JSON.stringify(record) + "\n");
+    } catch (err) {
+      logger?.warn?.(`${TAG} JSONL append failed (non-fatal, VDB write continues): ${err instanceof Error ? err.message : String(err)}`);
+    }
+    logger?.debug?.(`${TAG} Stored memory ${record.id}: ${finalContent.slice(0, 80)}...`);
+  }
+
+  // === Vector Store dual-write ===
+  if (vectorStore) {
+    try {
+      logger?.debug?.(
+        `${TAG} [vec-dual-write] START id=${record.id}, contentLen=${record.content.length}, ` +
+        `content="${record.content.slice(0, 80)}..."`,
+      );
+
+      let embedding: Float32Array | undefined;
+
+      if (embeddingService) {
+        try {
+          embedding = await embeddingService.embed(record.content);
+          logger?.debug?.(
+            `${TAG} [vec-dual-write] Embedding OK: dims=${embedding.length}, ` +
+            `norm=${Math.sqrt(Array.from(embedding).reduce((s, v) => s + v * v, 0)).toFixed(4)}`,
+          );
+        } catch (embedErr) {
+          // Embedding failed — pass undefined to upsert() which writes
+          // metadata + FTS only, skipping the vec0 table.
+          logger?.warn(
+            `${TAG} [vec-dual-write] Embedding FAILED for id=${record.id}, ` +
+            `will write metadata only: ${embedErr instanceof Error ? embedErr.message : String(embedErr)}`,
+          );
+        }
+      }
+
+      const upsertOk = await vectorStore.upsertL1(record, embedding);
+      if (!upsertOk) (record as MemoryRecord & { indexingFailed?: boolean }).indexingFailed = true;
+      logger?.debug?.(`${TAG} [vec-dual-write] upsert result=${upsertOk} id=${record.id}`);
+    } catch (err) {
+      // Vector write failure should NOT block the main JSONL write
+      logger?.warn?.(
+        `${TAG} [vec-dual-write] FAILED (JSONL already written) id=${record.id}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  } else {
+    logger?.debug?.(
+      `${TAG} [vec-dual-write] SKIPPED id=${record.id}: vectorStore=${!!vectorStore}`,
+    );
+  }
+
+  return record;
+}
+
+// ============================
+// Helpers
+// ============================
+
+function formatLocalDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}

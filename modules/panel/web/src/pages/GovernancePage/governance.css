@@ -1,0 +1,17 @@
+.f2-governance { padding: 24px; max-width: 1400px; margin: 0 auto; }
+.f2-governance h1 { font-size: 24px; font-weight: 600; }
+.f2-governance h2 { font-size: 19px; font-weight: 600; margin: 12px 0; }
+.f2-governance p { margin: 10px 0; }
+.f2-governance button { border: 1px solid #8594ad; border-radius: 4px; padding: 6px 12px; margin: 4px; background: var(--td-bg-color-container, #fff); color: inherit; }
+.f2-governance button:disabled { opacity: .5; cursor: not-allowed; }
+.f2-governance button:focus-visible, .f2-governance textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.f2-governance-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.f2-governance-table-wrap { overflow-x: auto; }
+.f2-governance table { width: 100%; border-collapse: collapse; text-align: left; }
+.f2-governance td, .f2-governance th { border-bottom: 1px solid #8594ad; padding: 12px; overflow-wrap: anywhere; }
+.f2-governance small { display: block; margin-top: 4px; }
+.f2-governance-error { color: #b42318; }
+.f2-governance-confirm { border: 2px solid #8594ad; padding: 16px; margin-top: 16px; }
+.f2-governance textarea { display: block; width: 100%; min-height: 90px; color: inherit; background: transparent; border: 1px solid #8594ad; }
+.f2-governance pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; }
+.f2-governance details { padding: 8px 0; }

@@ -1,0 +1,11 @@
+{
+  "extends": "./.f2-tsconfig.json",
+  "include": [
+    "index.ts",
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
+}
