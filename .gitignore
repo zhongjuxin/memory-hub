@@ -4,10 +4,10 @@ dist/
 build/
 *.tsbuildinfo
 
-# 运行时数据与密钥（永不入库）
-state/
-backups/
-logs/
+# 运行时数据与密钥（永不入库；根锚定，避免误伤模块源码目录）
+/state/
+/backups/
+/logs/
 *.log
 *.sqlite
 *.sqlite3
